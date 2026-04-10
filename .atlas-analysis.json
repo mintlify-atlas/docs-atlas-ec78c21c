@@ -1,0 +1,77 @@
+{
+  "projectType": "cli-tool",
+  "projectName": "GHunt",
+  "projectDescription": "An offensive Google OSINT framework that lets you gather intelligence on Google accounts, Drive files, BSSIDs, and Android apps via CLI or Python library.",
+  "theme": "aspen",
+  "primaryColor": "#6434fc",
+  "lightColor": "#040404",
+  "darkColor": "#7c7c7c",
+  "navigation": {
+    "tabs": [
+      {
+        "tab": "Documentation",
+        "groups": [
+          {
+            "group": "Get Started",
+            "pages": [
+              "introduction",
+              "installation",
+              "authentication"
+            ]
+          },
+          {
+            "group": "CLI Reference",
+            "pages": [
+              "cli/email",
+              "cli/gaia",
+              "cli/drive",
+              "cli/geolocate",
+              "cli/spiderdal"
+            ]
+          },
+          {
+            "group": "Python Library",
+            "pages": [
+              "library/overview",
+              "library/credentials",
+              "library/examples"
+            ]
+          },
+          {
+            "group": "Guides",
+            "pages": [
+              "guides/json-export",
+              "guides/docker",
+              "guides/troubleshooting"
+            ]
+          }
+        ]
+      }
+    ]
+  },
+  "keyFeatures": [
+    "Email OSINT — look up Google account info, Play Games profile, Maps activity, and Calendar events from an email address",
+    "Gaia ID lookup — investigate a Google account directly by internal Gaia ID",
+    "Drive intelligence — enumerate Drive file/folder metadata, permissions, owners, and comments",
+    "BSSID geolocation — resolve a Wi-Fi BSSID to a physical address via Google's geolocation API",
+    "SpiderDAL — recursively discover linked Android packages and websites via Google Digital Asset Links",
+    "Python library mode — import GHunt modules directly in async Python code",
+    "JSON export — all CLI modules support --json for structured output",
+    "Browser companion extension — simplifies Google authentication on Firefox and Chrome"
+  ],
+  "publicApiSurface": [
+    "ghunt login",
+    "ghunt email <email_address> [--json]",
+    "ghunt gaia <gaia_id> [--json]",
+    "ghunt drive <file_id> [--json]",
+    "ghunt geolocate -b <bssid> [--json]",
+    "ghunt spiderdal [-u <url>] [-p <package> -f <fingerprint>] [--json]",
+    "ghunt.helpers.gmail.is_email_registered(as_client, email) -> bool",
+    "ghunt.helpers.auth.load_and_auth(as_client) -> GHuntCreds",
+    "ghunt.objects.base.GHuntCreds",
+    "ghunt.apis.peoplepa.PeoplePaHttp.people_lookup(as_client, email, params_template)",
+    "ghunt.apis.peoplepa.PeoplePaHttp.people(as_client, gaia_id, params_template)",
+    "ghunt.apis.drive.DriveHttp.get_file(as_client, file_id)",
+    "ghunt.apis.geolocation.GeolocationHttp.geolocate(as_client, bssid, body)"
+  ]
+}

@@ -1,0 +1,113 @@
+---
+title: "ghunt email — Google account lookup by email"
+description: "Use ghunt email to retrieve Google account profile, Play Games data, Google Maps reviews, and public Calendar events from an email address."
+---
+
+The `ghunt email` command takes a Gmail or Google-linked email address and queries Google's internal People API to surface as much account data as possible. It returns profile and cover photo URLs, the account's internal Gaia ID, activated Google services, Play Games player profile, Google Maps review statistics, and any events from a public Google Calendar — all in a single pass.
+
+## Command
+
+```bash
+ghunt email <email_address> [--json <output_file>]
+```
+
+## Arguments
+
+<ParamField path="email_address" type="string" required>
+  The Gmail or Google-linked email address to investigate. Must belong to an account with a public Google profile (`PROFILE` container). Non-public or non-existent accounts will return a "target not found" message.
+</ParamField>
+
+<ParamField query="--json" type="path">
+  Path to a file where GHunt will write the full JSON output. The file is created or overwritten. If omitted, results are printed to the terminal only.
+</ParamField>
+
+## What it returns
+
+Running `ghunt email` queries several Google subsystems in sequence and prints each section to the terminal.
+
+### Google Account data
+
+- **Profile photo** — URL of the account's current profile picture, or a note that the default is in use
+- **Cover photo** — URL of the custom cover photo if set
+- **Last profile edit** — timestamp of the most recent profile change (`YYYY/MM/DD HH:MM:SS UTC`)
+- **Email** — the confirmed email address on the account
+- **Gaia ID** — Google's internal numeric account identifier (useful as input to `ghunt gaia`)
+- **User types** — account classification flags (e.g. `GOOGLE_USER`, `GPLUS_USER`) with human-readable definitions
+
+### Google Chat Extended Data
+
+- **Entity type** — Chat entity classification for the account
+- **Customer ID** — Google Workspace customer ID if the account belongs to an organisation; `Not found` for personal accounts
+
+### Google Plus Extended Data
+
+- **Enterprise user** — whether the account is flagged as an enterprise user
+- **Activated Google services** — list of Google products the account has signed into (e.g. `PHOTOS`, `YOUTUBE`, `BLOGGER`)
+
+### Play Games
+
+If the email is linked to a Play Games player profile, GHunt returns:
+
+- **Username** — the public display name chosen for Play Games
+- **Player ID** — the unique Play Games player identifier
+- **Avatar** — URL of the Play Games avatar image
+
+### Maps
+
+Google Maps review statistics tied to the account's Gaia ID, including review count and other public contribution data.
+
+### Calendar
+
+If the account has a public Google Calendar, GHunt fetches upcoming and recent events including event titles, times, and the calendar owner's display name.
+
+<Note>
+  Calendar data is only available when the target account has explicitly set their calendar to public. Most accounts have private calendars, so this section will often return "No public Google Calendar."
+</Note>
+
+## JSON output
+
+When you pass `--json`, GHunt writes a structured object to the file. The top-level key is `PROFILE_CONTAINER` and it contains:
+
+```json
+{
+  "PROFILE_CONTAINER": {
+    "profile": { ... },
+    "play_games": { ... },
+    "maps": {
+      "photos": null,
+      "reviews": null,
+      "stats": { ... }
+    },
+    "calendar": {
+      "details": { ... },
+      "events": { ... }
+    }
+  }
+}
+```
+
+`calendar` is `null` when no public calendar is found. `play_games` is `null` when no player profile is linked.
+
+## Examples
+
+Look up a Gmail address and print results to the terminal:
+
+```bash
+ghunt email target@gmail.com
+```
+
+Look up an address and export all data to a JSON file:
+
+```bash
+ghunt email target@gmail.com --json output.json
+```
+
+Look up a Google Workspace address:
+
+```bash
+ghunt email john.doe@example.com --json john_doe.json
+```
+
+<Tip>
+  The Gaia ID printed in the output can be passed directly to `ghunt gaia` to re-run a lookup without needing the email address again — useful when you only have the ID from a previous scan.
+</Tip>

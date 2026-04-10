@@ -1,0 +1,50 @@
+---
+title: "GHunt: Offensive Google OSINT framework"
+description: "GHunt (v2) is an async Python OSINT framework for investigating Google accounts, Drive files, BSSIDs, and Android apps via CLI or Python library."
+---
+
+GHunt (v2) is an offensive Google framework designed to evolve efficiently. It uses authenticated Google sessions to surface publicly available data that is otherwise difficult to access directly — account profiles, Drive file metadata, Wi-Fi geolocation, and Android Digital Asset Links. You can run GHunt from the command line or import it as an async Python library in your own tools.
+
+## Key features
+
+<CardGroup cols={2}>
+  <Card title="Email lookup" icon="envelope" href="/cli/email">
+    Retrieve a Google account's profile, Play Games data, Maps reviews, and public Calendar events from an email address.
+  </Card>
+  <Card title="Gaia ID lookup" icon="user" href="/cli/gaia">
+    Investigate a Google account using its internal Gaia ID instead of an email address.
+  </Card>
+  <Card title="Drive intelligence" icon="folder-open" href="/cli/drive">
+    Enumerate file metadata, permissions, owners, editors, and comments on any accessible Drive file or folder.
+  </Card>
+  <Card title="BSSID geolocation" icon="location-dot" href="/cli/geolocate">
+    Resolve a Wi-Fi access point BSSID to a physical address using Google's geolocation API.
+  </Card>
+  <Card title="SpiderDAL" icon="spider" href="/cli/spiderdal">
+    Recursively map Android packages and websites linked via Google Digital Asset Links.
+  </Card>
+  <Card title="Python library" icon="code" href="/library/overview">
+    Import GHunt as a fully async Python library and integrate it into your own investigation tools.
+  </Card>
+</CardGroup>
+
+## Disclaimers
+
+<Warning>
+  This tool is for educational purposes only. The author is not responsible for its use.
+</Warning>
+
+GHunt is licensed under the [AGPL-3.0 license](https://choosealicense.com/licenses/agpl-3.0/). You must comply with its terms when using or distributing this software. Use GHunt only in:
+
+- Personal investigations
+- Criminal investigations
+- Penetration testing engagements
+- Open-source projects
+
+## Requirements
+
+GHunt requires **Python 3.10 or newer**. You can check your current version with:
+
+```bash
+python3 --version
+```

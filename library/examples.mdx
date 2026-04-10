@@ -1,0 +1,172 @@
+---
+title: "GHunt Python library examples"
+description: "Real code examples for using GHunt as a Python library: check email registration, look up names, investigate accounts, and query Drive files."
+---
+
+These examples show how to use GHunt's Python API in your own async scripts. Every example follows the same structure: create an `httpx.AsyncClient`, load credentials where needed, instantiate the API class, and `await` the method call. All patterns are taken directly from the GHunt source.
+
+<Note>
+  All examples require Python 3.10 or newer and use `async`/`await`. Wrap top-level calls in `asyncio.run()` when running from a synchronous entry point.
+</Note>
+
+## Example 1: Check if an email is registered on Google
+
+This example uses `is_email_registered` from `ghunt.helpers.gmail`. It works on any email address linked to a Google account — not just Gmail addresses. No authentication is required.
+
+```python
+import httpx
+import asyncio
+from ghunt.helpers.gmail import is_email_registered
+
+async def main():
+    as_client = httpx.AsyncClient()
+    email = "target@gmail.com"
+    is_registered = await is_email_registered(as_client, email)
+    print("Registered on Google:", is_registered)
+
+asyncio.run(main())
+```
+
+`is_email_registered` works by making a request to the `gxlu` endpoint and checking for a `Set-Cookie` header in the response. Google returns that header only for registered accounts, so no credentials are needed and the check leaves no trace in the target's account activity.
+
+<Tip>
+  Because this call requires no authentication, it is useful for rapid enumeration before running more targeted lookups that do require a valid session.
+</Tip>
+
+## Example 2: Get a person's display name
+
+This example uses `PeoplePaHttp` to look up a Google account's public display name by email address. It requires loaded credentials.
+
+```python
+import httpx
+import asyncio
+from ghunt.apis.peoplepa import PeoplePaHttp
+from ghunt.objects.base import GHuntCreds
+
+async def main():
+    ghunt_creds = GHuntCreds()
+    ghunt_creds.load_creds()
+
+    as_client = httpx.AsyncClient()
+    people_api = PeoplePaHttp(ghunt_creds)
+    found, person = await people_api.people_lookup(
+        as_client, "target@gmail.com", params_template="just_name"
+    )
+
+    if found and "PROFILE" in person.names:
+        print("Name:", person.names["PROFILE"].fullname)
+    else:
+        print("Not existing globally.")
+
+asyncio.run(main())
+```
+
+### params_template options
+
+The `params_template` argument controls which fields the People API returns:
+
+| Value | Fields returned |
+|---|---|
+| `"just_gaia_id"` | Only the account's internal Gaia ID (default) |
+| `"just_name"` | Display name only |
+| `"max_details"` | Full profile: name, photos, cover photo, reachability, extended data |
+
+### PROFILE vs CONTACT containers
+
+The People API returns data organized into containers. The `"PROFILE"` container holds the account's own public information. The `"CONTACT"` container holds information you personally submitted about that person (for example, a contact you saved in Google Contacts). When you want public data about a target, always check for `"PROFILE"` first.
+
+```python
+if "PROFILE" in person.names:
+    # Public profile — data from the account owner
+    print(person.names["PROFILE"].fullname)
+elif "CONTACT" in person.names:
+    # Only in your contacts — reflects what you entered, not the account's own data
+    print(person.names["CONTACT"].fullname)
+else:
+    print("Not existing globally.")
+```
+
+## Example 3: Full email investigation
+
+This example mirrors the pattern used in `ghunt/modules/email.py`. It uses `load_and_auth` for automatic credential refresh and `max_details` to fetch the full profile.
+
+```python
+import httpx
+import asyncio
+from ghunt.helpers.auth import load_and_auth
+from ghunt.apis.peoplepa import PeoplePaHttp
+
+async def investigate_email(email_address: str):
+    as_client = httpx.AsyncClient()
+    ghunt_creds = await load_and_auth(as_client)
+
+    people_pa = PeoplePaHttp(ghunt_creds)
+    is_found, target = await people_pa.people_lookup(
+        as_client, email_address, params_template="max_details"
+    )
+
+    if not is_found:
+        print("[-] Target not found.")
+        return
+
+    if "PROFILE" not in target.sourceIds:
+        print("[-] No public Google Account found for this email.")
+        return
+
+    container = "PROFILE"
+
+    print(f"Gaia ID: {target.personId}")
+
+    if container in target.names:
+        print(f"Name: {target.names[container].fullname}")
+
+    if container in target.profilePhotos:
+        photo = target.profilePhotos[container]
+        if photo.isDefault:
+            print("Profile picture: default")
+        else:
+            print(f"Profile picture: {photo.url}")
+
+    if container in target.inAppReachability:
+        print("Activated Google services:")
+        for app in target.inAppReachability[container].apps:
+            print(f"  - {app}")
+
+asyncio.run(investigate_email("target@gmail.com"))
+```
+
+`load_and_auth` checks whether your existing cookies and OSIDs are still valid and regenerates them from the Android master token if needed, so you don't have to manage token refresh yourself.
+
+## Example 4: Check email registration without authentication
+
+This is a standalone version of Example 1, emphasizing that `is_email_registered` is the only GHunt API that requires no credentials at all.
+
+```python
+import httpx
+import asyncio
+from ghunt.helpers.gmail import is_email_registered
+
+async def check_emails(emails: list[str]):
+    as_client = httpx.AsyncClient()
+    for email in emails:
+        registered = await is_email_registered(as_client, email)
+        status = "registered" if registered else "not registered"
+        print(f"{email}: {status}")
+
+emails_to_check = [
+    "alice@gmail.com",
+    "bob@example.com",
+    "carol@googlemail.com",
+]
+
+asyncio.run(check_emails(emails_to_check))
+```
+
+<Note>
+  `is_email_registered` works on any email address, not just `@gmail.com` addresses. Google accounts can be created with non-Gmail email addresses, and this check covers all of them.
+</Note>
+
+## Related pages
+
+- [Library overview](/library/overview) — how the library is structured and the async usage pattern
+- [Managing credentials](/library/credentials) — how `GHuntCreds` and `load_and_auth` work

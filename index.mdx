@@ -1,97 +1,74 @@
 ---
-title: "Introduction"
-description: "Welcome to the new home for your documentation"
+title: "GHunt — Offensive Google framework for OSINT"
+description: "GHunt (v2) is a Python-based OSINT framework for investigating Google accounts, Drive files, BSSIDs, and Android assets via CLI or async library."
 ---
 
-## Setting up
+GHunt (v2) is an offensive Google framework built for OSINT investigations. Whether you're working from the command line or embedding GHunt as a Python library in your own tools, it gives you structured access to publicly available Google data — account profiles, Drive metadata, geolocation from Wi-Fi BSSIDs, and Android Digital Asset Links.
 
-Get your documentation site up and running in minutes.
-
-<Card
-  title="Start here"
-  icon="rocket"
-  href="/quickstart"
-  horizontal
->
-  Follow our three step quickstart guide.
-</Card>
-
-## Make it yours
-
-Design a docs site that looks great and empowers your users.
-
-<Columns cols={2}>
-  <Card
-    title="Edit locally"
-    icon="pen-to-square"
-    href="/development"
-  >
-    Edit your docs locally and preview them in real time.
+<CardGroup cols={2}>
+  <Card title="Installation" icon="download" href="/installation">
+    Install GHunt via pipx or pip and get it running in minutes
   </Card>
-  <Card
-    title="Customize your site"
-    icon="palette"
-    href="/essentials/settings"
-  >
-    Customize the design and colors of your site to match your brand.
+  <Card title="Authentication" icon="key" href="/authentication">
+    Log in with the GHunt Companion browser extension or manual cookies
   </Card>
-    <Card
-    title="Set up navigation"
-    icon="map"
-    href="/essentials/navigation"
-  >
-    Organize your docs to help users find what they need and succeed with your product.
+  <Card title="CLI Reference" icon="terminal" href="/cli/email">
+    Full reference for all CLI commands: email, gaia, drive, geolocate, spiderdal
   </Card>
-  <Card
-    title="API documentation"
-    icon="terminal"
-    href="/api-reference/introduction"
-  >
-    Auto-generate API documentation from OpenAPI specifications.
+  <Card title="Python Library" icon="code" href="/library/overview">
+    Use GHunt as an async Python library in your own investigation tools
   </Card>
-</Columns>
+</CardGroup>
 
-## Create beautiful pages
+## What GHunt can do
 
-Everything you need to create world-class documentation.
+GHunt queries Google's internal APIs using authenticated sessions to surface data that is technically public but hard to access directly.
 
-<Columns cols={2}>
-  <Card
-    title="Write with MDX"
-    icon="pen-fancy"
-    href="/essentials/markdown"
-  >
-    Use MDX to style your docs pages.
+<CardGroup cols={2}>
+  <Card title="Email lookup" icon="envelope" href="/cli/email">
+    Retrieve Google account profile, Play Games data, Maps reviews, and public Calendar events from an email address
   </Card>
-  <Card
-    title="Code samples"
-    icon="code"
-    href="/essentials/code"
-  >
-    Add sample code to demonstrate how to use your product.
+  <Card title="Gaia ID lookup" icon="user" href="/cli/gaia">
+    Investigate a Google account using its internal Gaia ID instead of an email
   </Card>
-  <Card
-    title="Images"
-    icon="image"
-    href="/essentials/images"
-  >
-    Display images and other media.
+  <Card title="Drive intelligence" icon="folder-open" href="/cli/drive">
+    Enumerate file metadata, permissions, owners, editors, and comments on any accessible Drive file or folder
   </Card>
-  <Card
-    title="Reusable snippets"
-    icon="recycle"
-    href="/essentials/reusable-snippets"
-  >
-    Write once and reuse across your docs.
+  <Card title="BSSID geolocation" icon="location-dot" href="/cli/geolocate">
+    Resolve a Wi-Fi access point BSSID to a physical address using Google's geolocation API
   </Card>
-</Columns>
+  <Card title="SpiderDAL" icon="spider" href="/cli/spiderdal">
+    Recursively map Android packages and websites linked via Google Digital Asset Links
+  </Card>
+  <Card title="JSON export" icon="file-export" href="/guides/json-export">
+    Export structured results from any module to a JSON file for further analysis
+  </Card>
+</CardGroup>
 
-## Need inspiration?
+## Quick start
 
-<Card
-  title="See complete examples"
-  icon="stars"
-  href="https://mintlify.com/customers"
->
-  Browse our showcase of exceptional documentation sites.
-</Card>
+<Steps>
+  <Step title="Install GHunt">
+    ```bash
+    pip3 install pipx && pipx ensurepath
+    pipx install ghunt
+    ```
+  </Step>
+  <Step title="Authenticate">
+    Run `ghunt login` and follow the prompts. Install the [GHunt Companion](https://github.com/mxrch/ghunt_companion) browser extension for the easiest login flow.
+  </Step>
+  <Step title="Run your first lookup">
+    ```bash
+    ghunt email target@gmail.com
+    ```
+  </Step>
+  <Step title="Export results to JSON">
+    ```bash
+    ghunt email target@gmail.com --json results.json
+    ```
+  </Step>
+</Steps>
+
+<Note>
+  GHunt requires Python 3.10 or newer and valid Google session credentials. See [Authentication](/authentication) for setup details.
+</Note>

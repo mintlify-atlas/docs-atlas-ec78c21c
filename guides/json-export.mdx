@@ -1,0 +1,124 @@
+---
+title: "Export GHunt results to JSON"
+description: "Use the --json flag on any GHunt lookup command to save structured results to a file for further analysis, automation, or integration with other tools."
+---
+
+Every GHunt lookup module — `email`, `gaia`, `drive`, `geolocate`, and `spiderdal` — supports a `--json` flag that writes the full result as structured JSON to a file you specify. This makes it easy to pipe results into other tools, store them for later analysis, or build automations on top of GHunt output.
+
+## Usage
+
+Pass `--json <output-file>` to any lookup command:
+
+```bash
+ghunt email target@gmail.com --json output.json
+ghunt gaia 123456789 --json output.json
+ghunt drive 1N__vVu4c9fCt4EHxfthUNzVOs_tp8l6tHcMBnpOZv_M --json output.json
+ghunt geolocate -b 30:86:2d:c4:29:d0 --json output.json
+ghunt spiderdal -u https://cash.app --json output.json
+```
+
+GHunt writes the file once all lookups are complete. If the file already exists, it is overwritten.
+
+## Output structure by module
+
+Each module produces a slightly different top-level structure. The sections below show the shape of each output.
+
+### email
+
+```json
+{
+  "PROFILE_CONTAINER": {
+    "profile": { },
+    "play_games": { } ,
+    "maps": {
+      "photos": null,
+      "reviews": null,
+      "stats": { }
+    },
+    "calendar": {
+      "details": { },
+      "events": { }
+    }
+  }
+}
+```
+
+- `profile` — the full `Person` object returned by the People API, including name, photos, Gaia ID, user types, and activated Google services.
+- `play_games` — the player profile if a Google Play Games account was found; `null` otherwise.
+- `maps.stats` — aggregate Maps stats (review and photo counts). `photos` and `reviews` are reserved for future use and are always `null`.
+- `calendar` — public calendar details and recent events if a public Google Calendar was found; `null` otherwise.
+
+<Note>
+  When the target has no public PROFILE container (only a CONTACT container), the output only contains `"profile"` and omits Play Games, Maps, and Calendar data.
+</Note>
+
+### gaia
+
+```json
+{
+  "PROFILE_CONTAINER": {
+    "profile": { },
+    "maps": {
+      "stats": { }
+    }
+  }
+}
+```
+
+- `profile` — same `Person` object as the `email` module, looked up by Gaia ID instead of email address.
+- `maps.stats` — aggregate Maps stats for the account.
+
+### drive
+
+```json
+{
+  "file": { },
+  "source_app": { },
+  "users": [ ],
+  "comments": { }
+}
+```
+
+- `file` — the full Drive file or folder object, including title, MIME type, size, permissions, and media metadata.
+- `source_app` — the brand information for the application that created the file, if one was found; `null` otherwise.
+- `users` — a list of `DriveExtractedUser` objects (owner, writers, commenters, readers), each containing `name`, `email_address`, `gaia_id`, `role`, and `is_last_modifying_user`.
+- `comments` — the Drive comments object if comments were found; `null` otherwise.
+
+### geolocate
+
+```json
+{
+  "accuracy": 100,
+  "latitude": 48.8566,
+  "longitude": 2.3522,
+  "address": { },
+  "pretty_address": "Paris, France"
+}
+```
+
+- `accuracy` — estimated accuracy radius in meters.
+- `latitude` / `longitude` — coordinates returned by the Geolocation API.
+- `address` — raw address object from the Nominatim reverse geocoder, containing structured fields like `city`, `country`, `postcode`, and more.
+- `pretty_address` — the human-readable address string.
+
+### spiderdal
+
+```json
+{
+  "sites": { },
+  "packages": { }
+}
+```
+
+- `sites` — a map of discovered web origins, each with the originating asset and the set of assets that leaked it.
+- `packages` — a map of discovered Android package names and their certificate fingerprints, including whether the package is publicly listed on the Play Store.
+
+## How serialization works
+
+GHunt uses a custom `GHuntEncoder` (a subclass of Python's `json.JSONEncoder`) to serialize internal objects. It handles the types that the standard encoder does not support:
+
+- **Custom objects** — serialized using `__dict__` or `__slots__` so the full object structure is preserved.
+- **`set`** — converted to a JSON array.
+- **`datetime`** — formatted as `"YYYY/MM/DD HH:MM:SS (UTC)"`.
+
+You do not need to install any additional dependencies to read the output — it is standard JSON.

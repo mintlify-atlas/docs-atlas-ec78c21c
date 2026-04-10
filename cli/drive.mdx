@@ -1,0 +1,129 @@
+---
+title: "ghunt drive — Investigate Google Drive files and folders"
+description: "Use ghunt drive to enumerate metadata, permissions, owners, contributors, and comments on any accessible Google Drive file or folder."
+---
+
+Google Drive files and folders often carry more information than their surface appearance suggests: ownership records with names and Gaia IDs, a full permission list showing who can view or edit, comments from contributors, the app that created the file, and embedded image or video metadata. The `ghunt drive` command queries the Drive API with your authenticated GHunt session to extract all of this from any file or folder that is accessible — either because it is shared publicly, shared with link, or accessible through your account.
+
+## Command
+
+```bash
+ghunt drive <file_id> [--json <output_file>]
+```
+
+## Getting the file ID
+
+The file ID is the long alphanumeric string in a Google Drive URL. For example, in:
+
+```
+https://docs.google.com/document/d/1N__vVu4c9fCt4EHxfthUNzVOs_tp8l6tHcMBnpOZv_M/edit
+```
+
+the file ID is `1N__vVu4c9fCt4EHxfthUNzVOs_tp8l6tHcMBnpOZv_M`.
+
+For standard Drive files and folders, the ID appears in the URL after `/d/` or after `?id=`.
+
+<Tip>
+  You can also find file IDs in the JSON output of other GHunt modules — for example, if a Google account has shared Drive files that appear in their public data.
+</Tip>
+
+## Arguments
+
+<ParamField path="file_id" type="string" required>
+  The Google Drive file or folder ID. Example: `1N__vVu4c9fCt4EHxfthUNzVOs_tp8l6tHcMBnpOZv_M`
+</ParamField>
+
+<ParamField query="--json" type="path">
+  Path to a file where GHunt will write the full JSON output. The file is created or overwritten. If omitted, results are printed to the terminal only.
+</ParamField>
+
+## What it returns
+
+### Drive properties
+
+Core file metadata:
+
+- **Title** — the file or folder's display name
+- **File/Folder ID** — the Drive identifier (same as your input)
+- **MD5 checksum** — hash of the file content (present for binary files; absent for Google Docs/Sheets/Slides)
+- **File size** — human-readable size (e.g. `1.4 MB`)
+- **MIME type** — the file's type with a human-readable label where known
+- **Download/folder link** — direct link to download the file or open the folder in Drive
+- **Created date** — when the file was first created (`YYYY/MM/DD HH:MM:SS UTC`)
+- **Modified date** — when the file was last changed
+
+### Sharing status
+
+If the file has link sharing enabled, GHunt prints the roles granted to anyone with the link (e.g. `READER`, `COMMENTER`, `WRITER`).
+
+### Source application
+
+If the file was created by a third-party application (not directly in Drive or Google Docs):
+
+- **App ID** — the OAuth client ID of the creating application
+- **Name** — the application's display name
+- **Home page** — the app's registered website
+
+### Image and video metadata
+
+For image files: height, width, and rotation. For video files: height, width, and duration.
+
+### Parents
+
+The IDs of parent folders that contain this file. Root-level files are noted as being in the root folder.
+
+### Items (folders only)
+
+When the target is a folder, GHunt counts the items inside it. If the folder contains 1,000 or more items, it reports `>= 1000`.
+
+### Users
+
+All users associated with the file, grouped by role:
+
+- **Owners** — the account(s) that own the file, with full name, email address, and Gaia ID
+- **Writers** — accounts with edit access
+- **Commenters** — accounts with comment-only access
+- **Readers** — accounts with view-only access
+
+For each user, GHunt also notes if they were the last person to modify the document.
+
+### Comments
+
+The top comment authors ranked by comment count. GHunt shows up to 20 authors, with their display name and number of comments.
+
+### Capabilities
+
+Whether your authenticated GHunt session has any special permissions against the file or folder beyond the defaults. If you have elevated access, GHunt lists each capability by name.
+
+## JSON output
+
+When you pass `--json`, GHunt writes the following structure:
+
+```json
+{
+  "file": { ... },
+  "source_app": { ... },
+  "users": [ ... ],
+  "comments": { ... }
+}
+```
+
+`source_app` is `null` if the file was not created by a third-party app. `comments` is `null` if no comments were found.
+
+## Examples
+
+Inspect a Google Doc:
+
+```bash
+ghunt drive 1N__vVu4c9fCt4EHxfthUNzVOs_tp8l6tHcMBnpOZv_M
+```
+
+Inspect a shared folder and save results:
+
+```bash
+ghunt drive 1A2B3C4D5E6F7G8H9I0J --json folder_results.json
+```
+
+<Warning>
+  GHunt can only retrieve data that your authenticated session can access. Files that are private and not shared with your account will return "The file wasn't found."
+</Warning>

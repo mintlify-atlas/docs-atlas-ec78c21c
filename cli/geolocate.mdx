@@ -1,0 +1,113 @@
+---
+title: "ghunt geolocate — Geolocate a Wi-Fi BSSID"
+description: "Use ghunt geolocate to resolve a Wi-Fi BSSID to GPS coordinates and a street address using Google's geolocation API. Supports single BSSIDs or batch files."
+---
+
+Every Wi-Fi access point broadcasts a MAC address known as its BSSID (Basic Service Set Identifier). Google's devices passively collect these BSSIDs and their signal strengths while driving Street View routes and through user devices with location services enabled — building a global database of Wi-Fi positions. The `ghunt geolocate` command queries Google's Geolocation API with a BSSID (or a batch of BSSIDs in a JSON file) and returns GPS coordinates with an accuracy estimate, a reverse-geocoded street address, and a direct link to Google Maps.
+
+## Command
+
+<Tabs>
+  <Tab title="Single BSSID">
+    ```bash
+    ghunt geolocate -b <bssid> [--json <output_file>]
+    ```
+  </Tab>
+  <Tab title="File (multiple BSSIDs)">
+    ```bash
+    ghunt geolocate -f <file> [--json <output_file>]
+    ```
+  </Tab>
+</Tabs>
+
+The `-b`/`--bssid` and `-f`/`--file` flags are mutually exclusive. You must provide exactly one of them.
+
+## Arguments
+
+<ParamField query="-b, --bssid" type="string">
+  A single Wi-Fi BSSID to geolocate. BSSIDs are colon-separated hexadecimal MAC addresses.
+
+  Example: `30:86:2d:c4:29:d0`
+</ParamField>
+
+<ParamField query="-f, --file" type="path">
+  Path to a JSON file containing a raw Google Geolocation API request body. Use this to geolocate multiple BSSIDs in one request. The format follows the [Google Geolocation API request structure](https://developers.google.com/maps/documentation/geolocation/requests-geolocation#sample-requests).
+
+  Example file:
+
+  ```json
+  {
+    "wifiAccessPoints": [
+      { "macAddress": "30:86:2d:c4:29:d0" },
+      { "macAddress": "d4:ca:6d:f6:1a:8e" }
+    ]
+  }
+  ```
+</ParamField>
+
+<ParamField query="--json" type="path">
+  Path to a file where GHunt will write the JSON output. If omitted, results are printed to the terminal only.
+</ParamField>
+
+## What it returns
+
+When a location is found, GHunt prints:
+
+- **Accuracy** — the estimated radius of uncertainty in meters
+- **Latitude** — WGS 84 decimal latitude
+- **Longitude** — WGS 84 decimal longitude
+- **Estimated address** — a human-readable street address reverse-geocoded from the coordinates via Nominatim
+- **Google Maps link** — a direct URL to the coordinates in Google Maps
+
+<Note>
+  The returned location is a statistical estimate, not a verified measurement. Accuracy varies widely: dense urban areas with many overlapping Wi-Fi networks can yield results accurate to 10–20 meters, while rural or sparsely covered areas may have errors of hundreds of meters or more. Treat the result as a starting point for further investigation.
+</Note>
+
+## JSON output fields
+
+When you pass `--json`, GHunt writes the following object:
+
+```json
+{
+  "accuracy": 15.0,
+  "latitude": 48.8588443,
+  "longitude": 2.2943506,
+  "address": {
+    "road": "Avenue Anatole France",
+    "suburb": "Gros-Caillou",
+    "city": "Paris",
+    "postcode": "75007",
+    "country": "France",
+    "country_code": "fr"
+  },
+  "pretty_address": "Avenue Anatole France, Gros-Caillou, Paris, 75007, France"
+}
+```
+
+| Field            | Type   | Description                                              |
+| ---------------- | ------ | -------------------------------------------------------- |
+| `accuracy`       | number | Estimated location radius in meters                      |
+| `latitude`       | number | WGS 84 decimal latitude                                  |
+| `longitude`      | number | WGS 84 decimal longitude                                 |
+| `address`        | object | Raw address components from Nominatim reverse geocoding  |
+| `pretty_address` | string | Human-readable full address string                       |
+
+## Examples
+
+Geolocate a single BSSID:
+
+```bash
+ghunt geolocate -b 30:86:2d:c4:29:d0
+```
+
+Geolocate a single BSSID and save the result:
+
+```bash
+ghunt geolocate -b 30:86:2d:c4:29:d0 --json location.json
+```
+
+Geolocate multiple BSSIDs from a file:
+
+```bash
+ghunt geolocate -f wifi_scan.json --json results.json
+```

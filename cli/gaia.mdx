@@ -1,0 +1,95 @@
+---
+title: "ghunt gaia — Google account lookup by Gaia ID"
+description: "Use ghunt gaia to investigate a Google account directly from its internal Gaia ID, retrieving profile data, chat info, and Maps activity."
+---
+
+Every Google account has a Gaia ID — a numeric internal identifier used across Google's infrastructure. While the `ghunt email` command resolves an email to a Gaia ID and then fetches data, `ghunt gaia` lets you start directly from the ID. This is useful when you already have a Gaia ID extracted from a previous `ghunt email` run, a Google Drive file's owner record, or any other source that exposes this identifier without an associated email address.
+
+## Command
+
+```bash
+ghunt gaia <gaia_id> [--json <output_file>]
+```
+
+## Arguments
+
+<ParamField path="gaia_id" type="string" required>
+  The numeric Google account identifier to investigate. Gaia IDs are typically 21-digit integers. You can obtain one from the output of `ghunt email` (printed as `Gaia ID : ...`) or from Drive file ownership records.
+</ParamField>
+
+<ParamField query="--json" type="path">
+  Path to a file where GHunt will write the full JSON output. The file is created or overwritten. If omitted, results are printed to the terminal only.
+</ParamField>
+
+## Finding a Gaia ID
+
+The most common way to get a Gaia ID is from a previous `ghunt email` run. The output always includes a line like:
+
+```
+Gaia ID : 117395208756992563444
+```
+
+You can also find Gaia IDs in Google Drive file metadata — when GHunt enumerates users on a Drive file, it prints the Gaia ID for each owner, writer, commenter, and reader where available.
+
+## What it returns
+
+`ghunt gaia` returns the same profile sections as `ghunt email`, with one difference: there is no Calendar lookup because Google's Calendar API is addressed by email, not by Gaia ID.
+
+### Google Account data
+
+- **Profile photo** — URL of the account's current profile picture, or a note that the default is in use
+- **Cover photo** — URL of the custom cover photo if set
+- **Last profile edit** — timestamp of the most recent profile change (`YYYY/MM/DD HH:MM:SS UTC`)
+- **Gaia ID** — confirmed Gaia ID for the account
+- **User types** — account classification flags with human-readable definitions
+
+### Google Chat Extended Data
+
+- **Entity type** — Chat entity classification for the account
+- **Customer ID** — Google Workspace customer ID if applicable; `Not found` for personal accounts
+
+### Google Plus Extended Data
+
+- **Enterprise user** — whether the account is flagged as an enterprise user
+- **Activated Google services** — list of Google products the account has signed into
+
+### Maps
+
+Google Maps review statistics tied directly to the Gaia ID, including public contribution data.
+
+<Note>
+  Unlike `ghunt email`, this command does not query Play Games or Google Calendar. If you have the account's email address, use `ghunt email` to get the full dataset including those sections.
+</Note>
+
+## JSON output
+
+When you pass `--json`, GHunt writes a structured object with the key `PROFILE_CONTAINER`:
+
+```json
+{
+  "PROFILE_CONTAINER": {
+    "profile": { ... },
+    "maps": {
+      "stats": { ... }
+    }
+  }
+}
+```
+
+## Examples
+
+Look up an account by its Gaia ID:
+
+```bash
+ghunt gaia 117395208756992563444
+```
+
+Export the results to a JSON file:
+
+```bash
+ghunt gaia 117395208756992563444 --json gaia_output.json
+```
+
+<Tip>
+  If you ran `ghunt email` and want to re-investigate the same account later without the email address, save the Gaia ID from the output. It is stable — it doesn't change even if the account's email address changes.
+</Tip>

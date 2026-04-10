@@ -1,0 +1,91 @@
+---
+title: "Authenticate GHunt to Google"
+description: "Log in to GHunt using the browser Companion extension or by pasting base64 credentials — required before using any lookup module."
+---
+
+GHunt queries Google's internal APIs on your behalf, which means it needs a valid Google session to operate. Before you run any lookup module, you must authenticate GHunt by providing your Google session cookies. The easiest way to do this is with the GHunt Companion browser extension, which extracts the required credentials directly from your browser.
+
+## Login steps
+
+<Steps>
+  <Step title="Install the GHunt Companion extension">
+    The Companion extension captures your Google session cookies and forwards them to GHunt. Install it from your browser's extension store:
+
+    - [Firefox — GHunt Companion](https://addons.mozilla.org/en-US/firefox/addon/ghunt-companion/)
+    - [Chrome — GHunt Companion](https://chrome.google.com/webstore/detail/ghunt-companion/dpdcofblfbmmnikcbmmiakkclocadjab)
+
+    Make sure you are signed into your Google account in the browser where you install the extension.
+  </Step>
+  <Step title="Run ghunt login">
+    In your terminal, start the login process:
+
+    ```bash
+    ghunt login
+    ```
+
+    GHunt will display a menu of login methods.
+  </Step>
+  <Step title="Choose a login method">
+    Select one of the following options:
+
+    ```
+    [1] (Companion) Put GHunt on listening mode (currently not compatible with docker)
+    [2] (Companion) Paste base64-encoded authentication
+    [3] Enter the oauth_token (starts with "oauth2_4/")
+    [4] Enter the master token (starts with "aas_et/")
+    ```
+
+    Methods 1 and 2 both use the Companion extension. Method 1 is the most convenient for local use. Use method 2 if you are running GHunt inside Docker or another environment where the local HTTP listener is inaccessible.
+  </Step>
+  <Step title="Complete login with the extension">
+    After choosing a method, follow the prompts in your terminal and use the GHunt Companion extension in your browser to send the credentials. GHunt will confirm when it has received and saved them.
+  </Step>
+</Steps>
+
+## Login methods
+
+GHunt provides four ways to authenticate, covering different environments and preferences. The Companion extension is available for Firefox, Chrome, Edge, and Opera.
+
+### 1. Companion listening mode
+
+GHunt starts a local HTTP listener and waits for the Companion extension to send your credentials to it. Select option `[1]` at the login menu, then use the Companion extension in your browser to send the credentials.
+
+<Warning>
+  Listening mode is not compatible with Docker or other containerised environments where the browser cannot reach the local listener inside the container. Use method 2 (paste base64) instead.
+</Warning>
+
+### 2. Paste base64-encoded authentication
+
+The Companion extension can encode your credentials as a base64 string. Select option `[2]`, copy the encoded string from the extension, and paste it at the `Paste the encoded credentials here =>` prompt.
+
+### 3. Enter oauth_token manually
+
+If you have an OAuth2 token (starts with `oauth2_4/`) you obtained directly, select option `[3]` and paste it at the prompt. GHunt exchanges it for an Android master token automatically.
+
+### 4. Enter master token manually
+
+If you already have an Android master token (starts with `aas_et/`), select option `[4]` and enter it directly. This skips the OAuth2 exchange step.
+
+## Where credentials are stored
+
+After a successful login, GHunt saves your credentials to:
+
+```
+~/.malfrats/ghunt/creds.m
+```
+
+The file is base64-encoded JSON containing your session cookies, OSIDs, and Android master token. Treat this file like a password — anyone with access to it can impersonate your Google session.
+
+## Clearing stored credentials
+
+To delete your stored credentials, run:
+
+```bash
+ghunt login --clean
+```
+
+This removes the `creds.m` file and exits immediately. To authenticate again after clearing, run `ghunt login` as a separate command.
+
+<Tip>
+  If a lookup fails with an authentication error, run `ghunt login` without `--clean`. GHunt checks your master token, cookies, and OSIDs for validity, then asks whether you want to create a new session. If all checks pass, it exits without making changes.
+</Tip>

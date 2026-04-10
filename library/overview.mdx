@@ -1,0 +1,90 @@
+---
+title: "Use GHunt as a Python library"
+description: "Import GHunt modules and APIs directly in your async Python projects. Learn how the library is structured and which modules are available."
+---
+
+GHunt is both a CLI tool and an importable Python library. When you install it with `pip` (not `pipx`), you can import it directly in your own async code and call the same APIs that power the CLI modules. This lets you integrate Google OSINT lookups into scripts, pipelines, or custom tooling without shelling out to the command line.
+
+## Installation
+
+For library use, install with `pip3` — not `pipx`. The `pipx` installer creates an isolated virtual environment that prevents importing GHunt from outside it.
+
+```bash
+pip3 install ghunt
+```
+
+After installation you can `import ghunt` in any Python 3.10+ project.
+
+## Library structure
+
+GHunt's importable code is organized into four layers:
+
+| Module | What it provides |
+|---|---|
+| `ghunt.objects.base` | `GHuntCreds` data class — stores cookies, OSIDs, and Android tokens |
+| `ghunt.helpers.auth` | `load_and_auth` — loads credentials from disk and refreshes them |
+| `ghunt.helpers.gmail` | `is_email_registered` — checks whether an email is registered on Google |
+| `ghunt.apis.peoplepa` | `PeoplePaHttp` — People API for name, photo, and profile lookups |
+| `ghunt.apis.drive` | `DriveHttp` — Drive API for file, comment, and child enumeration |
+| `ghunt.apis.geolocation` | `GeolocationHttp` — Geolocation API for BSSID-to-location resolution |
+| `ghunt.modules.email` | High-level `hunt()` coroutine for full email investigation |
+| `ghunt.modules.gaia` | High-level `hunt()` coroutine for Gaia ID investigation |
+| `ghunt.modules.drive` | High-level `hunt()` coroutine for Drive file investigation |
+
+The `ghunt.modules.*` entries mirror the CLI commands and combine multiple API calls into a single coroutine. The `ghunt.apis.*` and `ghunt.helpers.*` layers give you lower-level access if you only need one operation.
+
+## Minimal working example
+
+Every GHunt API call is a coroutine — you must `await` it inside an `async` function and run the top-level entry point with `asyncio.run()`.
+
+```python
+import httpx
+import asyncio
+from ghunt.helpers.auth import load_and_auth
+from ghunt.apis.peoplepa import PeoplePaHttp
+
+async def main():
+    as_client = httpx.AsyncClient()
+    ghunt_creds = await load_and_auth(as_client)
+
+    people_api = PeoplePaHttp(ghunt_creds)
+    found, person = await people_api.people_lookup(as_client, "target@gmail.com", params_template="max_details")
+
+    if found and "PROFILE" in person.names:
+        print("Name:", person.names["PROFILE"].fullname)
+
+asyncio.run(main())
+```
+
+The pattern is consistent across all GHunt APIs:
+
+1. Create an `httpx.AsyncClient`.
+2. Call `load_and_auth` to get an authenticated `GHuntCreds` object.
+3. Instantiate the API class with `ghunt_creds`.
+4. `await` the API method, passing the client and any required arguments.
+
+<Note>
+  `load_and_auth` reads credentials from `~/.malfrats/ghunt/creds.m`. You must run `ghunt login` at least once before using the library. See [Managing credentials](/library/credentials) for details.
+</Note>
+
+## Async-first design
+
+All network operations in GHunt are `async` coroutines. There are no synchronous wrappers. If you are integrating GHunt into a synchronous codebase, wrap the async calls in `asyncio.run()` or use a compatible event loop.
+
+```python
+import asyncio
+
+# Running a single async call from synchronous code
+result = asyncio.run(my_async_ghunt_function())
+```
+
+## Next steps
+
+<CardGroup cols={2}>
+  <Card title="Managing credentials" icon="key" href="/library/credentials">
+    Understand GHuntCreds, where credentials are stored, and how to load or validate them.
+  </Card>
+  <Card title="Library examples" icon="code" href="/library/examples">
+    Runnable code examples for email checks, name lookups, and full account investigations.
+  </Card>
+</CardGroup>

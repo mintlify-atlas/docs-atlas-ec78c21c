@@ -1,0 +1,127 @@
+---
+title: "ghunt spiderdal — Map assets via Digital Asset Links"
+description: "Use ghunt spiderdal to recursively discover websites and Android packages linked via Google Digital Asset Links from a URL or package name."
+---
+
+Digital Asset Links (DAL) is a Google standard that lets websites and Android apps declare trust relationships with each other by publishing a `/.well-known/assetlinks.json` file. These files openly list the Android packages and websites that are affiliated with a domain. The `ghunt spiderdal` command starts from a URL or an Android package name, reads its asset links, then follows every discovered site and package to build a recursive map of the full asset graph. For OSINT investigations, this is a reliable way to pivot from a single domain to an entire company's mobile app portfolio — including internal or unlisted apps that link back to the same root.
+
+## Command
+
+<Tabs>
+  <Tab title="Start from a URL">
+    ```bash
+    ghunt spiderdal -u <url> [--json <output_file>]
+    ```
+  </Tab>
+  <Tab title="Start from an Android package">
+    ```bash
+    ghunt spiderdal -p <package> -f <fingerprint> [--json <output_file>]
+    ```
+  </Tab>
+</Tabs>
+
+## Arguments
+
+<ParamField query="-u, --url" type="string">
+  The starting website URL. If you provide a bare domain (e.g. `cash.app`), GHunt converts it to `https://cash.app` automatically. Unless `--strict` is set, GHunt also tries `https://www.cash.app` and the `http://` variants.
+
+  Example: `https://cash.app`
+</ParamField>
+
+<ParamField query="-p, --package" type="string">
+  The Android package name to start from. Must be combined with `-f`/`--fingerprint`.
+
+  Example: `com.squareup.cash`
+</ParamField>
+
+<ParamField query="-f, --fingerprint" type="string">
+  The SHA-256 certificate fingerprint of the Android package. Must be combined with `-p`/`--package`. You can find fingerprints in the app's `assetlinks.json` or by inspecting the APK.
+
+  Example: `21:A7:46:75:96:C1:68:65:0F:D7:B6:31:B6:54:22:EB:56:3E:1D:21:AF:F2:2D:DE:73:89:BA:0D:5D:73:87:48`
+</ParamField>
+
+<ParamField query="-s, --strict" type="boolean">
+  Disable automatic URL expansion. When set, GHunt uses only the exact URL you provided — it will not try `www.` prefixes or `http://`/`https://` variants.
+</ParamField>
+
+<ParamField query="--json" type="path">
+  Path to a file where GHunt will write the full JSON output. If omitted, results are printed to the terminal only.
+</ParamField>
+
+<Warning>
+  `-p` and `-f` must always be provided together. Passing only one of them will exit with the error: `You must provide both a package name and a certificate fingerprint.`
+</Warning>
+
+## What it returns
+
+GHunt works in rounds, expanding the graph until no new assets are discovered. It prints a summary of each round as it runs, then outputs the final results.
+
+### Sites
+
+A list of all discovered websites, each showing:
+
+- **URL** — the site's origin (e.g. `https://cash.app`)
+- **Leaked by** — the site or package that first linked to this URL (shown for all assets except the starting point)
+
+### Android packages
+
+A list of all discovered Android packages, each showing:
+
+- **Package name** — the app's identifier (e.g. `com.squareup.cash`)
+- **Public/private status** — whether the app is publicly listed on the Play Store (public) or not (private/unlisted, shown with a ninja icon)
+- **SHA-256 fingerprints** — one or more certificate fingerprints for the package, each noting which asset leaked it
+
+## JSON output
+
+When you pass `--json`, GHunt writes the following object:
+
+```json
+{
+  "sites": {
+    "https://cash.app": {
+      "asset": { "site": "https://cash.app", "package_name": null, "certificate": null },
+      "first_origin": null,
+      "origins": []
+    }
+  },
+  "packages": {
+    "com.squareup.cash$21:A7:...": {
+      "asset": { "site": null, "package_name": "com.squareup.cash", "certificate": "21:A7:..." },
+      "first_origin": { "site": "https://cash.app", ... },
+      "origins": ["https://cash.app"]
+    }
+  }
+}
+```
+
+## Examples
+
+Spider all assets linked from a website:
+
+```bash
+ghunt spiderdal -u https://cash.app
+```
+
+Spider starting from an Android package:
+
+```bash
+ghunt spiderdal \
+  -p com.squareup.cash \
+  -f 21:A7:46:75:96:C1:68:65:0F:D7:B6:31:B6:54:22:EB:56:3E:1D:21:AF:F2:2D:DE:73:89:BA:0D:5D:73:87:48
+```
+
+Spider a URL without trying `www.` or `http://` variants:
+
+```bash
+ghunt spiderdal -u https://cash.app --strict
+```
+
+Export discovered assets to a file:
+
+```bash
+ghunt spiderdal -u https://cash.app --json assets.json
+```
+
+<Note>
+  SpiderDAL does not require authenticated Google credentials — it reads publicly accessible `assetlinks.json` files. However, you still need a valid GHunt session loaded to run the command, since the tool uses GHunt's credential infrastructure.
+</Note>

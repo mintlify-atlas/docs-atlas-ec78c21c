@@ -1,0 +1,71 @@
+---
+title: "Install GHunt"
+description: "Install GHunt via pipx for isolated CLI use, or pip to import it as a Python library. Requires Python 3.10 or newer on any platform."
+---
+
+GHunt is distributed as a Python package on PyPI. How you install it depends on how you plan to use it: as a standalone command-line tool, or as an importable library inside your own Python project.
+
+## Installation
+
+<Tabs>
+  <Tab title="CLI usage (pipx)">
+    [pipx](https://pipx.pypa.io/) installs Python applications into isolated virtual environments so they don't conflict with other packages on your system. This is the recommended method if you want to run `ghunt` as a command-line tool.
+
+    ```bash
+    pip3 install pipx
+    pipx ensurepath
+    pipx install ghunt
+    ```
+
+    <Note>
+      After running `pipx ensurepath`, restart your terminal or source your shell profile so that the `~/.local/bin` directory is on your `PATH`.
+    </Note>
+
+    <Warning>
+      Because pipx installs GHunt into its own isolated virtual environment, you cannot `import ghunt` from outside that environment. If you need to use GHunt as a library in your own code, install it with pip instead.
+    </Warning>
+  </Tab>
+  <Tab title="Library usage (pip)">
+    If you want to import GHunt into your own async Python project, install it with pip directly into your project's environment (or virtual environment).
+
+    ```bash
+    pip3 install ghunt
+    ```
+
+    After installation, you can import GHunt modules in your Python code:
+
+    ```python
+    import ghunt
+    ```
+
+    See the [Python library overview](/library/overview) for usage examples and API details.
+  </Tab>
+</Tabs>
+
+## Verify the installation
+
+After installing with pipx, confirm that the `ghunt` command is available:
+
+```bash
+ghunt --help
+```
+
+You should see output similar to:
+
+```
+Usage: ghunt [-h] {login,email,gaia,drive,geolocate,spiderdal} ...
+
+Positional Arguments:
+  {login,email,gaia,drive,geolocate,spiderdal}
+    login               Authenticate GHunt to Google.
+    email               Get information on an email address.
+    gaia                Get information on a Gaia ID.
+    drive               Get information on a Drive file or folder.
+    geolocate           Geolocate a BSSID.
+    spiderdal           Find assets using Digital Assets Links.
+
+Options:
+  -h, --help            show this help message and exit
+```
+
+Once GHunt is installed, proceed to [Authentication](/authentication) to connect it to your Google account.
